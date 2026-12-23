@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>校园跑腿任务调度系统 · 离线演示版（双击即用）</title>
+<style>
+  :root{
+    --bg:#0a1220; --panel:#111b2e; --panel2:#16233a; --line:#25365a;
+    --text:#d6e2f2; --muted:#7f93b0; --acc:#58aaff; --ok:#5cd68e;
+    --warn:#ffca54; --err:#ff6e64; --title:#82c4ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:14px}
+  header{display:flex;align-items:center;gap:18px;padding:14px 22px;
+         border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0d1729,#0a1220)}
+  header h1{margin:0;font-size:18px;font-weight:700;color:var(--title);letter-spacing:1px}
+  header .sub{color:var(--muted);font-size:12px}
+  .chips{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+        padding:6px 12px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .chip b{color:var(--text);font-size:14px;margin-left:4px}
+  .chip.g b{color:var(--ok)} .chip.y b{color:var(--warn)} .chip.a b{color:var(--acc)}
+  main{display:grid;grid-template-columns:1fr 380px;gap:16px;padding:16px 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .card h2{margin:0;padding:10px 14px;font-size:13px;font-weight:600;color:var(--acc);
+           border-bottom:1px solid var(--line);background:var(--panel2);
+           display:flex;align-items:center;gap:8px}
+  .card h2 small{color:var(--muted);font-weight:400;margin-left:auto;font-size:11px}
+  .toolbar{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  button{background:#1b2b47;color:var(--text);border:1px solid #2f4470;border-radius:8px;
+         padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:.15s}
+  button:hover{background:#24375a;border-color:var(--acc);color:#fff}
+  button.primary{background:#1d4d86;border-color:#2f6cb5;color:#dceeff}
+  button.primary:hover{background:#2560a4}
+  button.ghost{background:transparent;color:var(--muted)}
+  canvas{display:block;width:100%;height:560px;cursor:crosshair}
+  .side{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .list{max-height:300px;overflow:auto;padding:6px 10px}
+  .task{display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;
+        padding:8px;border-radius:8px;border:1px solid transparent;margin-bottom:4px;background:#0e1829}
+  .task:hover{border-color:var(--line)}
+  .tid{color:var(--muted);font-size:12px}
+  .tmain{line-height:1.5;min-width:0}
+  .tmain .route{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tmain .meta{color:var(--muted);font-size:11px}
+  .badge{font-size:11px;padding:2px 7px;border-radius:999px;background:#1c2f4d;color:var(--acc)}
+  .badge.hot{background:#3b2233;color:var(--err)}
+  form{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 14px}
+  form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
+  select,input{background:#0e1829;border:1px solid var(--line);border-radius:6px;
+               color:var(--text);padding:6px 8px;font-family:inherit;font-size:13px;outline:none}
+  select option{background:#0e1829;color:var(--text)}
+  select:focus,input:focus{border-color:var(--acc)}
+  .boot-err{margin:12px 22px 0;padding:10px 14px;border:1px solid #6b3a3a;background:#2a1618;
+            color:#ffd7d2;border-radius:10px;font-size:13px;line-height:1.7;
+            display:flex;gap:10px;align-items:baseline}
+  .boot-err[hidden]{display:none}
+  .boot-err b{color:#ff9c90;white-space:nowrap}
+  .boot-err code{background:#0e1829;padding:1px 6px;border-radius:4px;color:#9fd0ff}
+  form .full{grid-column:1/-1} form button{grid-column:1/-1}
+  .plan{padding:12px 14px;display:none}
+  .plan.on{display:block}
+  .kv{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--muted)}
+  .kv b{font-size:15px;margin-left:4px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #1b2a44}
+  th{color:var(--muted);font-weight:500}
+  td.ok{color:var(--ok)} td.bad{color:var(--err)}
+  .legend{display:flex;gap:14px;padding:8px 14px;color:var(--muted);font-size:11px;
+          border-top:1px solid var(--line);flex-wrap:wrap}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>校园跑腿任务调度系统</h1>
+  <span class="sub">离线演示版 · 图 / Dijkstra / A* / 最大堆 / 2-opt</span>
+  <div class="chips">
+    <div class="chip">待接<b id="s-pend">0</b></div>
+    <div class="chip g">已完成<b id="s-done">0</b></div>
+    <div class="chip y">收入<b id="s-inc">¥0</b></div>
+    <div class="chip a">堆顶优先级<b id="s-top">0</b></div>
+  </div>
+</header>
+
+
+<main>
+  <section>
+    <div class="card">
+      <h2>校园路网（12 个地点 · 19 条道路）<small>点击图中节点可设为「当前所在位置」</small></h2>
+      <div class="toolbar">
+        <button class="primary" id="btn-random">随机生成 10 单</button>
+        <button id="btn-plan">多单顺路规划（2-opt）</button>
+        <button class="ghost" id="btn-reset">清空</button>
+        <span style="margin-left:auto;color:var(--muted);font-size:12px" id="tip">
+          起点：1号宿舍（可点节点更换）
+        </span>
+      </div>
+      <canvas id="map"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#5cd68e"></i>1–4 分钟</span>
+        <span><i class="dot" style="background:#ffca54"></i>5–8 分钟</span>
+        <span><i class="dot" style="background:#ff6e64"></i>9 分钟以上</span>
+        <span><i class="dot" style="background:#58aaff"></i>当前起点</span>
+        <span style="margin-left:auto">边上的数字 = 步行分钟</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>规划结果<small>贪心最近邻构造 → 2-opt 局部搜索</small></h2>
+      <div class="plan" id="plan"></div>
+      <div style="padding:14px;color:var(--muted)" id="plan-empty">还没有规划结果，点上面的「多单顺路规划」试试。</div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>待接任务队列（最大堆）<small>按优先级降序</small></h2>
+      <div class="list" id="tasks"></div>
+    </div>
+
+    <div class="card">
+      <h2>发布新任务<small>本地即时计算</small></h2>
+      <form id="pub">
+        <label>发布人<input id="f-pub" value="小李" maxlength="8"></label>
+        <label>类型<select id="f-type">
+          <option>取快递</option><option>带饭</option><option>买药</option><option>其他</option>
+        </select></label>
+        <label>取件地<select id="f-from"></select></label>
+        <label>送达地<select id="f-to"></select></label>
+        <label>赏金（元）<input id="f-reward" type="number" value="6" min="1" max="99"></label>
+        <label>紧急度 1–5<input id="f-urg" type="number" value="3" min="1" max="5"></label>
+        <label class="full">截止时间（分钟）<input id="f-dl" type="number" value="40" min="5" max="180"></label>
+        <button class="primary" type="submit">发布任务</button>
+      </form>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+
+/* ============ 离线内置算法核（与 server.py 同逻辑，纯 JS 实现） ============ */
+const OFFLINE = (() => {
+  const PLACES = [
+    ["1号宿舍", 15, 5], ["2号宿舍", 25, -10], ["3号宿舍", 55, 15],
+    ["第一食堂", 45, 15], ["第二食堂", 35, 50], ["快递中心", 0, 60],
+    ["图书馆", 25, 75], ["教学楼A", 60, 55], ["教学楼B", 80, 80],
+    ["校医院", 25, 135], ["北门", 0, 160], ["南门", 85, 170],
+  ];
+  const EDGES = [
+    [0, 3, 4], [0, 5, 6], [1, 3, 3], [1, 4, 5], [1, 5, 7],
+    [2, 4, 4], [2, 8, 6], [3, 6, 5], [3, 7, 4], [4, 8, 5],
+    [4, 6, 7], [5, 7, 8], [5, 10, 10], [6, 7, 3], [6, 9, 6],
+    [7, 8, 4], [8, 11, 9], [9, 10, 7], [10, 11, 12],
+  ];
+  const N = PLACES.length, INF = 999999;
+  const TYPES = ["取快递", "带饭", "买药", "其他"];
+  const PUBLISHERS = ["小李", "小王", "小张", "小刘", "小陈", "小赵"];
+  const ADJ = Array.from({ length: N }, () => []);
+  for (const [u, v, w] of EDGES) { ADJ[u].push([v, w]); ADJ[v].push([u, w]); }
+
+  /* 二叉小顶堆（按元组第 0 个分量比较） */
+  function heapPush(h, it) {
+    h.push(it);
+    let i = h.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (h[p][0] <= h[i][0]) break;
+      [h[p], h[i]] = [h[i], h[p]];
+      i = p;
+    }
+  }
+  function heapPop(h) {
+    const top = h[0], last = h.pop();
+    if (h.length) {
+      h[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < h.length && h[l][0] < h[m][0]) m = l;
+        if (r < h.length && h[r][0] < h[m][0]) m = r;
+        if (m === i) break;
+        [h[m], h[i]] = [h[i], h[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
+
+  /* 全源最短路 Floyd-Warshall */
+  function floyd() {
+    const d = Array.from({ length: N }, (_, i) =>
+      Array.from({ length: N }, (_, j) => (i === j ? 0 : INF)));
+    for (const [u, v, w] of EDGES) { d[u][v] = w; d[v][u] = w; }
+    for (let k = 0; k < N; k++)
+      for (let i = 0; i < N; i++)
+        for (let j = 0; j < N; j++)
+          if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j];
+    return d;
+  }
+  const DIST = floyd();
+
+  /* 单源最短路：堆优化 Dijkstra，prev[] 回溯路径 */
+  function dijkstra(src) {
+    const dist = Array(N).fill(INF), prev = Array(N).fill(-1);
+    dist[src] = 0;
+    const pq = [[0, src]];
+    while (pq.length) {
+      const [du, u] = heapPop(pq);
+      if (du !== dist[u]) continue;
+      for (const [v, w] of ADJ[u]) {
+        const nd = du + w;
+        if (nd < dist[v]) { dist[v] = nd; prev[v] = u; heapPush(pq, [nd, v]); }
+      }
+    }
+    return { dist, prev };
+  }
+
+  function pathOf(prev, src, dst) {
+    if (prev[dst] === -1 && src !== dst) return [];
+    const out = [];
+    let cur = dst;
+    while (cur !== -1) {
+      out.push(cur);
+      if (cur === src) break;
+      cur = prev[cur];
+    }
+    return out.reverse();
+  }
+
+  /* A*：启发值 = s * 欧氏距离，s 取全图 min(w / 欧氏距离)，可采纳且一致 */
+  function heuristicScale() {
+    let s = 1e18;
+    for (const [u, v, w] of EDGES) {
+      const e = Math.hypot(PLACES[u][1] - PLACES[v][1], PLACES[u][2] - PLACES[v][2]);
+      if (e > 1e-6) s = Math.min(s, w / e);
+    }
+    return s * 0.999;
+  }
+  const HSCALE = heuristicScale();
+
+  function astar(src, dst) {
+    const h = PLACES.map(p =>
+      Math.trunc(HSCALE * Math.hypot(p[1] - PLACES[dst][1], p[2] - PLACES[dst][2])));
+    const dist = Array(N).fill(INF), prev = Array(N).fill(-1);
+    dist[src] = 0;
+    let expanded = 0;
+    const pq = [[h[src], 0, src]];
+    while (pq.length) {
+      const [f, g, u] = heapPop(pq);
+      if (g !== dist[u]) continue;
+      expanded++;
+      if (u === dst) break;
+      for (const [v, w] of ADJ[u]) {
+        const nd = g + w;
+        if (nd < dist[v]) { dist[v] = nd; prev[v] = u; heapPush(pq, [nd + h[v], nd, v]); }
+      }
+    }
+    return { dist, prev, expanded };
+  }
+
+  /* 任务状态：待接队列按优先级（紧急度*100+赏金）降序、单号升序 */
+  const ST = { tasks: [], done: [], income: 0, nextId: 1 };
+  const prio = t => t.urgency * 100 + t.reward;
+  const sortedPending = () =>
+    ST.tasks.slice().sort((a, b) => (prio(b) - prio(a)) || (a.id - b.id));
+  const rnd = n => Math.floor(Math.random() * n);
+
+  function statePayload() {
+    const pend = sortedPending();
+    return {
+      places: PLACES.map((p, i) => ({ id: i, name: p[0], x: p[1], y: p[2] })),
+      edges: EDGES.map(([u, v, w]) => ({ u, v, w })),
+      tasks: pend.map(t => Object.assign({}, t, { priority: prio(t) })),
+      done: ST.done,
+      types: TYPES,
+      income: ST.income,
+      heapTop: pend.length ? prio(pend[0]) : 0,
+      next_id: ST.nextId,
+    };
+  }
+
+  /* 多单顺路规划：贪心最近邻构造 + 2-opt 局部搜索，cost = T + 2*累计超时 */
+  function routeCost(start, tasks, order) {
+    let pos = start, t = 0, late = 0, over = 0;
+    for (const i of order) {
+      const tk = tasks[i];
+      t += DIST[pos][tk.from] + DIST[tk.from][tk.to];
+      pos = tk.to;
+      if (t > tk.deadline) { late++; over += t - tk.deadline; }
+    }
+    return { cost: t + 2 * over, t, late, over };
+  }
+
+  function planCore(start, tasks) {
+    const n = tasks.length;
+    const used = Array(n).fill(false);
+    let order = [], cur = start, t = 0;
+    for (let it = 0; it < n; it++) {
+      let best = -1, bs = INF;
+      for (let i = 0; i < n; i++) {
+        if (used[i]) continue;
+        const tk = tasks[i];
+        const go = DIST[cur][tk.from] + DIST[tk.from][tk.to];
+        const arrive = t + go;
+        const score = go + Math.max(0, arrive - tk.deadline) * 2;
+        if (score < bs) { bs = score; best = i; }
+      }
+      used[best] = true;
+      order.push(best);
+      const tk = tasks[best];
+      t += DIST[cur][tk.from] + DIST[tk.from][tk.to];
+      cur = tk.to;
+    }
+    const g = routeCost(start, tasks, order);
+    let cost = g.cost, tt = g.t, lc = g.late, ov = g.over;
+    for (let it = 0; it < 100; it++) {
+      let improved = false;
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const cand = order.slice(0, i).concat(order.slice(i, j + 1).reverse(), order.slice(j + 1));
+          const c2 = routeCost(start, tasks, cand);
+          if (c2.cost < cost) {
+            order = cand; cost = c2.cost; tt = c2.t; lc = c2.late; ov = c2.over;
+            improved = true;
+          }
+        }
+      }
+      if (!improved) break;
+    }
+    const r = routeCost(start, tasks, order);
+    cost = r.cost; tt = r.t; lc = r.late; ov = r.over;
+    let base = 0;
+    for (const tk of tasks) base += DIST[start][tk.from] + DIST[tk.from][tk.to] + DIST[tk.to][start];
+    return { order, total_time: tt, baseline: base, saved: base - tt,
+             late: lc, over: ov, cost, greedy_cost: g.cost };
+  }
+
+  /* ---------- 接口（对应 server.py 的 /api/*） ---------- */
+  function doRandom(b) {
+    const n = Math.max(1, Math.min(50, parseInt(b.n, 10) || 10));
+    for (let i = 0; i < n; i++) {
+      const f = rnd(N);
+      let t = rnd(N - 1);
+      if (t >= f) t++;
+      ST.tasks.push({
+        id: ST.nextId, publisher: PUBLISHERS[rnd(PUBLISHERS.length)], type: rnd(4),
+        from: f, to: t, reward: 2 + rnd(10), urgency: 1 + rnd(5), deadline: 20 + rnd(70),
+      });
+      ST.nextId++;
+    }
+    return statePayload();
+  }
+
+  function doPublish(b) {
+    const t = {
+      id: ST.nextId,
+      publisher: String(b.publisher == null ? "" : b.publisher).slice(0, 8) || "匿名",
+      type: (((b.type | 0) % 4) + 4) % 4,
+      from: (((b.from | 0) % N) + N) % N,
+      to: (((b.to | 0) % N) + N) % N,
+      reward: Math.max(1, Math.min(99, b.reward | 0)),
+      urgency: Math.max(1, Math.min(5, b.urgency | 0)),
+      deadline: Math.max(5, Math.min(180, b.deadline | 0)),
+    };
+    if (t.from === t.to) t.to = (t.to + 1) % N;
+    ST.nextId++;
+    ST.tasks.push(t);
+    return Object.assign({ task: t }, statePayload());
+  }
+
+  function doAccept(b) {
+    const start = (((b.start | 0) % N) + N) % N;
+    const uid = b.id | 0;
+    const tk = ST.tasks.find(t => t.id === uid);
+    if (!tk) throw new Error("任务不存在");
+    const a = astar(start, tk.from);
+    const path = pathOf(a.prev, start, tk.from);
+    ST.tasks = ST.tasks.filter(t => t.id !== uid);
+    const tk2 = Object.assign({}, tk, { arrived: a.dist[tk.from] + DIST[tk.from][tk.to] });
+    ST.done.push(tk2);
+    ST.income += tk.reward;
+    return Object.assign({
+      task: tk2, path, pickup: a.dist[tk.from], total: tk2.arrived,
+      expanded_astar: a.expanded,
+    }, statePayload());
+  }
+
+  function doPlan(b) {
+    const start = (((b.start | 0) % N) + N) % N;
+    const k = Math.max(1, Math.min(8, parseInt(b.k, 10) || 4));
+    const tasks = sortedPending().slice(0, k);
+    if (!tasks.length) throw new Error("待接队列为空");
+    const r = planCore(start, tasks);
+    const legs = [];
+    let pos = start, t = 0;
+    for (const idx of r.order) {
+      const tk = tasks[idx];
+      t += DIST[pos][tk.from] + DIST[tk.from][tk.to];
+      const segA = pathOf(dijkstra(pos).prev, pos, tk.from);
+      const segB = pathOf(dijkstra(tk.from).prev, tk.from, tk.to);
+      legs.push({
+        task: tk, arrive: t, slack: tk.deadline - t,
+        leg: segA.concat(segB.slice(1)),
+        dist: DIST[pos][tk.from] + DIST[tk.from][tk.to],
+      });
+      pos = tk.to;
+    }
+    r.legs = legs;
+    r.start = start;
+    return r;
+  }
+
+  function doReset() {
+    ST.tasks = []; ST.done = []; ST.income = 0; ST.nextId = 1;
+    return statePayload();
+  }
+
+  function route(path, body) {
+    const b = body || {};
+    if (path === "/api/state") return statePayload();
+    if (path === "/api/random") return doRandom(b);
+    if (path === "/api/publish") return doPublish(b);
+    if (path === "/api/accept") return doAccept(b);
+    if (path === "/api/plan") return doPlan(b);
+    if (path === "/api/reset") return doReset();
+    throw new Error("未知接口: " + path);
+  }
+
+  return { route };
+})();
+
+let S = { places: [], edges: [], tasks: [], done: [], income: 0, heapTop: 0, types: [] };
+let start = 0;
+let activePath = [];      // 当前动画路径（节点序列）
+let activeLegs = [];      // 规划的每一段
+let animT = 1;            // 动画进度 0..1，1 = 完整显示
+
+/* ---------------- 坐标映射 ---------------- */
+const cvs = $('#map'), ctx = cvs.getContext('2d');
+let W = 0, H = 0, PAD = 46, X0 = -12, X1 = 100, Y0 = -34, Y1 = 190;
+function resize() {
+  const r = cvs.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cvs.width = r.width * dpr; cvs.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = r.width; H = r.height; draw();
+}
+function px(x) { return PAD + (x - X0) / (X1 - X0) * (W - PAD * 2); }
+function py(y) { return PAD + (y - Y0) / (Y1 - Y0) * (H - PAD * 2); }
+
+function wcolor(w) { return w <= 4 ? '#5cd68e' : (w <= 8 ? '#ffca54' : '#ff6e64'); }
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  /* 底纹网格 */
+  ctx.strokeStyle = 'rgba(37,54,90,.35)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  /* 边 */
+  S.edges.forEach(e => {
+    const a = S.places[e.u], b = S.places[e.v];
+    ctx.beginPath(); ctx.moveTo(px(a.x), py(a.y)); ctx.lineTo(px(b.x), py(b.y));
+    ctx.strokeStyle = wcolor(e.w); ctx.globalAlpha = .45; ctx.lineWidth = 2; ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#7f93b0'; ctx.font = '11px Consolas, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(e.w, (px(a.x) + px(b.x)) / 2, (py(a.y) + py(b.y)) / 2 - 5);
+  });
+
+  /* 路径高亮 */
+  activeLegs.forEach((leg, li) => {
+    if (li > animT * activeLegs.length + 0.999) return;
+    ctx.beginPath();
+    leg.forEach((n, i) => { const p = S.places[n]; i ? ctx.lineTo(px(p.x), py(p.y)) : ctx.moveTo(px(p.x), py(p.y)); });
+    ctx.strokeStyle = '#58aaff'; ctx.lineWidth = 3; ctx.globalAlpha = .85; ctx.stroke(); ctx.globalAlpha = 1;
+  });
+
+  /* 节点 */
+  S.places.forEach(p => {
+    const x = px(p.x), y = py(p.y), isStart = p.id === start;
+    ctx.beginPath(); ctx.arc(x, y, isStart ? 11 : 8, 0, Math.PI * 2);
+    ctx.fillStyle = isStart ? '#58aaff' : '#16233a';
+    ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = isStart ? '#dceeff' : '#3d5b8f'; ctx.stroke();
+    if (isStart) { ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(88,170,255,.45)'; ctx.stroke(); }
+    ctx.font = '12px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+    const ly = y + (p.y < 40 ? -18 : 24), tw = ctx.measureText(p.name).width;
+    ctx.fillStyle = 'rgba(10,18,32,.82)';
+    ctx.fillRect(x - tw / 2 - 3, ly - 11, tw + 6, 15);
+    ctx.fillStyle = '#d6e2f2';
+    ctx.fillText(p.name, x, ly);
+  });
+}
+
+/* ---------------- 渲染列表 ---------------- */
+function render() {
+  $('#s-pend').textContent = S.tasks.length;
+  $('#s-done').textContent = S.done.length;
+  $('#s-inc').textContent = '¥' + S.income;
+  $('#s-top').textContent = S.heapTop;
+  $('#tip').textContent = '起点：' + (S.places[start] ? S.places[start].name : '-') + '（可点节点更换）';
+
+  const box = $('#tasks');
+  if (!S.tasks.length) { box.innerHTML = '<div style="padding:14px;color:var(--muted)">暂无待接任务，点「随机生成 10 单」或右侧发布。</div>'; }
+  else box.innerHTML = S.tasks.map(t => `
+    <div class="task">
+      <span class="tid">#${t.id}</span>
+      <div class="tmain">
+        <div class="route">${S.places[t.from].name} → ${S.places[t.to].name}</div>
+        <div class="meta">${S.types[t.type]} · ${t.publisher} · 赏金 ¥${t.reward} · 截止 ${t.deadline} 分</div>
+      </div>
+      <div style="text-align:right">
+        <div class="badge ${t.urgency >= 4 ? 'hot' : ''}">P${t.priority}</div>
+        <button style="margin-top:4px;padding:3px 9px;font-size:12px"
+                onclick="accept(${t.id})">接单</button>
+      </div>
+    </div>`).join('');
+  if (!S.places.length) return;
+  const f = $('#f-from'), t2 = $('#f-to');
+  if (!f.options.length) {
+    S.places.forEach(p => {
+      f.add(new Option(p.name, p.id)); t2.add(new Option(p.name, p.id));
+    });
+    t2.selectedIndex = 1;
+  }
+}
+
+async function api(path, body, quiet) {
+  try { return OFFLINE.route(path, body); }
+  catch (e) { if (!quiet) alert(e.message); throw e; }
+}
+function apply(j) { S = j; render(); draw(); }
+
+/* ---------------- 交互 ---------------- */
+$('#btn-random').onclick = async () => apply(await api('/api/random', { n: 10 }));
+$('#btn-reset').onclick = async () => { activeLegs = []; $('#plan').classList.remove('on'); $('#plan-empty').style.display = ''; apply(await api('/api/reset', {})); };
+
+cvs.onclick = ev => {
+  const r = cvs.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  let best = -1, bd = 26;
+  S.places.forEach(p => {
+    const d = Math.hypot(px(p.x) - mx, py(p.y) - my);
+    if (d < bd) { bd = d; best = p.id; }
+  });
+  if (best >= 0) { start = best; render(); draw(); }
+};
+
+window.accept = async id => {
+  const j = await api('/api/accept', { id, start });
+  activeLegs = [j.path];
+  animate(); apply(j);
+};
+
+$('#btn-plan').onclick = async () => {
+  if (!S.tasks.length) { alert('先随机生成或发布一些任务'); return; }
+  const k = Math.min(8, S.tasks.length);
+  const j = await api('/api/plan', { start, k });
+  activeLegs = j.legs.map(l => l.leg);
+  animate(location.search.indexOf('demo=plan') >= 0);
+  showPlan(j);
+};
+
+$('#pub').onsubmit = async ev => {
+  ev.preventDefault();
+  try {
+    const j = await api('/api/publish', {
+      publisher: $('#f-pub').value, type: $('#f-type').selectedIndex,
+      from: +$('#f-from').value, to: +$('#f-to').value,
+      reward: +$('#f-reward').value, urgency: +$('#f-urg').value,
+      deadline: +$('#f-dl').value
+    });
+    apply(j);
+  } catch (e) { /* 失败提示已在 api() 中弹出 */ }
+};
+
+/* ---------------- 动画 ---------------- */
+let raf = null;
+function animate(instant) {
+  cancelAnimationFrame(raf);
+  if (instant) { animT = 1; draw(); return; }
+  animT = 0;
+  const t0 = performance.now(), dur = Math.max(600, activeLegs.length * 420);
+  (function step(t) {
+    animT = Math.min(1, (t - t0) / dur);
+    draw();
+    if (animT < 1) raf = requestAnimationFrame(step);
+  })(t0);
+}
+
+function showPlan(j) {
+  const el = $('#plan');
+  $('#plan-empty').style.display = 'none';
+  el.classList.add('on');
+  const pct = j.baseline ? Math.round(j.saved / j.baseline * 100) : 0;
+  el.innerHTML = `
+    <div class="kv">
+      <span>顺路一趟<b style="color:var(--acc)">${j.total_time} 分</b></span>
+      <span>逐单往返基线<b>${j.baseline} 分</b></span>
+      <span>节省<b style="color:var(--ok)">${j.saved} 分 ↓${pct}%</b></span>
+      <span>超时<b style="color:${j.late ? 'var(--err)' : 'var(--ok)'}">${j.late} 单</b></span>
+      <span>目标值<b>${j.cost}</b>（贪心解 ${j.greedy_cost}）</span>
+    </div>
+    <table>
+      <tr><th>序</th><th>单号</th><th>路线</th><th>到达</th><th>截止</th><th>余量</th><th>状态</th></tr>
+      ${j.legs.map((l, i) => `<tr>
+        <td>${i + 1}</td><td>#${l.task.id}</td>
+        <td>${S.places[l.task.from].name} → ${S.places[l.task.to].name}</td>
+        <td>${l.arrive} 分</td><td>${l.task.deadline} 分</td>
+        <td class="${l.slack >= 0 ? 'ok' : 'bad'}">${l.slack >= 0 ? '+' : ''}${l.slack}</td>
+        <td class="${l.slack >= 0 ? 'ok' : 'bad'}">${l.slack >= 0 ? '√ 准时' : '× 超时'}</td>
+      </tr>`).join('')}
+    </table>`;
+}
+
+/* ---------------- 启动 ---------------- */
+addEventListener('resize', resize);
+apply(OFFLINE.route('/api/state'));
+resize();
+if (location.search.indexOf('demo=plan') >= 0) setTimeout(() => $('#btn-plan').click(), 300);
+</script>
+</body>
+</html>
