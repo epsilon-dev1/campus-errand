@@ -52,6 +52,7 @@ algo.c / algo.h        索引堆、堆优化 Dijkstra、A*、Floyd、贪心 + 2-
 main.c / graph.c / task.c / ui.c   控制台版主流程、图、任务队列与界面
 web/server.py          Python 标准库 HTTP 服务与 JSON 接口
 web/index.html         浏览器前端（Canvas 路网 + 规划面板 + 发布表单）
+web/离线演示版.html     单文件离线演示版（算法内置，双击即用，无需 Python）
 web/启动网页版.bat      一键启动 Web 版并打开 http://127.0.0.1:8080
 benchmark_result.csv   基准测试输出
 campus_errand.exe      控制台版可执行文件（TinyCC 编译）
@@ -82,6 +83,12 @@ python server.py          # 默认 8080 端口，可加端口号指定
 本机访问 `http://127.0.0.1:8080`，同局域网设备访问 `http://<本机IP>:8080`。
 
 > 注意：`index.html` 必须通过 `http://127.0.0.1:8080` 访问，不要直接双击打开；直接打开时连不上后端，取件地 / 送达地下拉框为空且无法发布任务。
+
+### 离线演示版（无需 Python，双击即用）
+
+公共电脑、没有 Python 环境时，直接双击 `05_程序源代码/web/离线演示版.html` 即可在浏览器中
+完整使用（随机生成、发布任务、接单、2-opt 顺路规划）。算法（Dijkstra / A\* / Floyd / 最大堆 /
+贪心 + 2-opt）全部以原生 JavaScript 内置在这一个文件里，不需要启动服务、不需要联网。
 
 常用接口：`GET /api/state`、`GET /api/route?from=&to=`、`GET /api/bench`、`POST /api/publish`、`POST /api/accept`、`POST /api/plan`、`POST /api/random`、`POST /api/reset`。
 
