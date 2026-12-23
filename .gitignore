@@ -1,18 +1,13 @@
- 
-# 编译产物，不需要上传
-*.exe
-*.o
-*.obj
-*.out
+# 运行时生成
+errand_web.json
+errand_data.txt
+__pycache__/
+*.pyc
 
-# Dev-C++ 项目配置文件
-*.dev
-*.layout
-
-# 临时文件
+# Office 临时锁文件
+~$*
 *.tmp
-*.log
 
-# 编辑器配置
+# 编辑器
 .vscode/
 .idea/
