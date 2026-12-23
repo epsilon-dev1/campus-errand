@@ -25,7 +25,8 @@
 └─ web/
    ├─ server.py                标准库 HTTP 服务（无 pip 依赖）
    ├─ index.html               浏览器前端（Canvas 路网 + 2-opt 规划）
-   ├─ 离线演示版.html           单文件离线版：算法内置，双击即用（无需 Python / 网络）
+   ├─ offline.html             单文件离线版（PPT 超链接指向此文件）：算法内置，双击即用（无需 Python / 网络）
+   ├─ 离线演示版.html          与 offline.html 内容相同的副本，便于手动双击
    └─ 启动网页版.bat            双击启动服务并自动打开浏览器（http://127.0.0.1:8080）
 ```
 
@@ -56,7 +57,7 @@ python server.py            # 默认 8080；也可 python server.py 9000 指定�
 
 **离线演示版（公共电脑 / 没有 Python 环境时，双击即用）**
 
-直接双击 `web\离线演示版.html` 即可。整个界面与算法（Dijkstra / A\* / Floyd / 最大堆 /
+直接双击 `web\offline.html`（或同内容的 `web\离线演示版.html`）即可。整个界面与算法（Dijkstra / A\* / Floyd / 最大堆 /
 贪心 + 2-opt）都内置在这一个 HTML 文件里，不需要启动服务、不需要装 Python、不需要网络；
 拷到任何一台电脑用浏览器打开都能完整操作，功能与 Web 服务版一致（数据不落盘，刷新即重置）。
 
@@ -120,7 +121,7 @@ gcc -O2 -Wall -o campus_errand.exe main.c graph.c task.c ui.c algo.c -lm
 ## 六、部署形态
 
 1. **离线单机**：U 盘拷 `05_程序源代码` 整个目录，双击 `run.bat`（不装任何运行库）。
-2. **离线网页（零依赖）**：只拷 `web/离线演示版.html` 一个文件，双击由浏览器打开；界面与
+2. **离线网页（零依赖）**：只拷 `web/offline.html`（或 `web/离线演示版.html`）一个文件，双击由浏览器打开；界面与
    Web 服务版一致，算法全部内置在页面里（适合答辩现场公共电脑）。
 3. **局域网服务**：`python web/server.py`，同网段设备访问 `http://本机IP:8080`。
 4. **公网 / 云服务器**：把 `web/` 目录传到任意装有 Python 3 的云主机或树莓派，
