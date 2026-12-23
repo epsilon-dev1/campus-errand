@@ -52,7 +52,8 @@ algo.c / algo.h        索引堆、堆优化 Dijkstra、A*、Floyd、贪心 + 2-
 main.c / graph.c / task.c / ui.c   控制台版主流程、图、任务队列与界面
 web/server.py          Python 标准库 HTTP 服务与 JSON 接口
 web/index.html         浏览器前端（Canvas 路网 + 规划面板 + 发布表单）
-web/离线演示版.html     单文件离线演示版（算法内置，双击即用，无需 Python）
+web/offline.html       单文件离线演示版（PPT 超链接指向此文件，算法内置，双击即用）
+web/离线演示版.html     同上，离线演示版的中文文件名副本
 web/启动网页版.bat      一键启动 Web 版并打开 http://127.0.0.1:8080
 benchmark_result.csv   基准测试输出
 campus_errand.exe      控制台版可执行文件（TinyCC 编译）
@@ -86,7 +87,7 @@ python server.py          # 默认 8080 端口，可加端口号指定
 
 ### 离线演示版（无需 Python，双击即用）
 
-公共电脑、没有 Python 环境时，直接双击 `05_程序源代码/web/离线演示版.html` 即可在浏览器中
+公共电脑、没有 Python 环境时，直接双击 `05_程序源代码/web/offline.html`（或同内容的 `web/离线演示版.html`）即可在浏览器中
 完整使用（随机生成、发布任务、接单、2-opt 顺路规划）。算法（Dijkstra / A\* / Floyd / 最大堆 /
 贪心 + 2-opt）全部以原生 JavaScript 内置在这一个文件里，不需要启动服务、不需要联网。
 
@@ -108,3 +109,5 @@ python server.py          # 默认 8080 端口，可加端口号指定
 | 杨振兴（组长） | 算法设计与实现：路网建模、Dijkstra / 堆优化 / A* / Floyd、最大堆与索引堆、贪心 + 2-opt 多单顺路规划、性能基准测试 |
 | 吴锦军 | 项目提出与总体规划：需求分析、总体方案、进度安排、改进措施建议、答辩演练组织 |
 | 朱子洋 | PPT 制作、项目报告书与网页部署：三套 PPT 与报告书撰写、网页版运行维护与访问配置、图表与素材整理 |
+
+三人工作量平均分配，各占 1/3（均分）。
